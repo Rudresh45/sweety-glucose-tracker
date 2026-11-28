@@ -1,4 +1,5 @@
 import js from "@eslint/js";
+import react from "eslint-plugin-react";
 import hooks from "eslint-plugin-react-hooks";
 import refresh from "eslint-plugin-react-refresh";
 import globals from "globals";
@@ -16,11 +17,12 @@ export default [
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
-    plugins: { "react-hooks": hooks, "react-refresh": refresh },
+    plugins: { react, "react-hooks": hooks, "react-refresh": refresh },
     rules: {
       ...hooks.configs.recommended.rules,
       ...refresh.configs.vite.rules,
-      "no-unused-vars": ["error", { varsIgnorePattern: "^[A-Z_]", argsIgnorePattern: "^_" }],
+      "react/jsx-uses-vars": "error",
+      "react/jsx-no-undef": "error",
     },
   },
   {
