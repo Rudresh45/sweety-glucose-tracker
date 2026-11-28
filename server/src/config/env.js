@@ -11,7 +11,9 @@ export function readConfig(env = process.env) {
   const settings = z
     .object({
       DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-      JWT_SECRET: z.string().refine((secret) => Buffer.byteLength(secret, "utf8") >= 32),
+      JWT_SECRET: z
+        .string()
+        .refine((secret) => Buffer.byteLength(secret, "utf8") >= 32),
       SESSION_HOURS: z.coerce.number().int().min(1).max(168).default(12),
       APP_TIMEZONE: z
         .string()

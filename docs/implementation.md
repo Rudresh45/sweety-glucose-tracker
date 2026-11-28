@@ -36,6 +36,7 @@ The report query calculates each period using PostgreSQL calendar arithmetic. It
 ## Verification record
 
 - All 28 backend integration tests passed on PostgreSQL 18 with the Node.js test runner. They cover authentication, input rules, reads and writes, ownership, and all report periods.
+- A fresh local Git clone passed `npm ci`, schema initialization, seeding, startup, health and build checks. ESLint and Prettier checks also passed.
 - Desktop Chrome checks covered registration, failed and successful login, reload, adding and editing readings, required and range validation, daily limit, canceling and confirming deletion, history filters, all report options, the empty report state, logout, and the 404 route.
-- Mobile Chrome checks used a 390 px viewport and covered navigation, table containment, and closing a dialog with Escape.
+- Mobile Chrome checks used a 390 px viewport and covered navigation, menu focus and focus restoration, table containment, and closing a dialog with Escape.
 - The demo database and the integration-test database are separate. Screenshots use fictional data.
