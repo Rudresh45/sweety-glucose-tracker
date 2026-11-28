@@ -1,8 +1,43 @@
-node_modules/
-dist/
-coverage/
+# Local configuration and credentials
 .env
 .env.*
 !.env.example
+.pgpass
+.pg_service.conf
+secrets/
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Dependencies, builds, and temporary files
+node_modules/
+dist/
+build/
+coverage/
 .local/
+tmp/
+temp/
 *.log
+*.tmp
+*.bak
+
+# Local database exports and private data
+backups/
+patient-data/
+private-data/
+*.dump
+*.backup
+*.sql.gz
+*.db
+*.sqlite
+*.sqlite3
+
+# Local editor and OS files
+.vscode/
+.idea/
+.vs/
+*.swp
+.DS_Store
+Thumbs.db
