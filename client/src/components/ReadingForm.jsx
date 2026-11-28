@@ -1,8 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Droplet } from "lucide-react";
 import { slots } from "../constants/readings";
 import { useAsyncData } from "../hooks/useAsyncData";
 import { apiError, readingsApi } from "../services/api";
+import { isCalendarDate } from "../utils/dates";
 import { Button, DatePicker, ErrorMessage, Input, Select } from "./Controls";
 import { Modal } from "./Modal";
 
@@ -16,14 +17,12 @@ export function ReadingForm({ today, initial, onSave, onDismiss }) {
   const [errors, setErrors] = useState({});
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   const load = useCallback(
     (signal) => readingsApi.list({ date: values.date }, signal),
     [values.date],
   );
-  const validDate =
-    /^\d{4}-\d{2}-\d{2}$/.test(values.date) &&
-    values.date >= "0001-01-01" &&
-    values.date <= today;
+  const validDate = isCalendarDate(values.date) && values.date <= today;
   const availability = useAsyncData(validDate ? load : null);
   const taken = new Set(
     availability.data
@@ -45,6 +44,7 @@ export function ReadingForm({ today, initial, onSave, onDismiss }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (pending.current) return;
     const nextErrors = {};
     const glucose = Number(values.glucose);
     const slot = Number(values.slot);
@@ -71,6 +71,7 @@ export function ReadingForm({ today, initial, onSave, onDismiss }) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length || full) return;
 
+    pending.current = true;
     setBusy(true);
     try {
       const data = { date: values.date, slot, glucose };
@@ -86,6 +87,7 @@ export function ReadingForm({ today, initial, onSave, onDismiss }) {
       if (["SLOT_TAKEN", "DAILY_LIMIT"].includes(failure.code))
         availability.refresh();
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }

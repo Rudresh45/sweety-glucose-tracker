@@ -166,6 +166,9 @@ A reading has `id`, `date`, `slot` and `glucose`. A report has `type`, `selected
 
 ```sh
 npm test
+npm run test:frontend
+npm run test:watch
+npm run test:coverage
 npm run lint
 npm run format:check
 npm run build
@@ -174,6 +177,8 @@ npm run build
 The tests create and remove their own randomized schema inside the database specified by `TEST_DATABASE_URL`. The runner requires an explicit test database name ending in `_test`, checks that it differs from the application database, and verifies the connected database name before writing. The database role needs permission to create schemas there.
 
 Tests cover session and CSRF behavior, validation, concurrent reading writes, ownership, CRUD, report statistics, empty reports, leap years, and the January boundary. See the [implementation stages and verification notes](docs/implementation.md) for the test run and browser checks.
+
+The frontend reading-form tests use mocked API responses and run without a database. `npm test` runs both suites, and `npm run test:backend` runs the PostgreSQL suite on its own. The frontend coverage report is written to `client/coverage/`.
 
 ## Screenshots
 
@@ -192,4 +197,4 @@ The walkthrough uses fictional accounts and readings.
 
 - The app defaults to Asia/Kolkata. The dashboard uses its selected date when opening the reading form. In history, the form opens on the current application-local date.
 - The MVP serves individual accounts. Login throttling uses Express process memory. Session expiration applies after 12 hours by default.
-- Future work includes paginated history, frontend component tests, and report export.
+- Future work includes paginated history and report export.
