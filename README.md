@@ -2,6 +2,8 @@
 
 Sweety is a personal blood glucose log built for the Kenpath Junior Full Stack Developer JavaScript & AI assignment. Users can sign in, record up to four readings per day, manage their history, and generate reports for three calendar periods.
 
+[Run Sweety locally](#run-locally)
+
 ![Sweety dashboard with fictional data](docs/screenshots/03-dashboard.png)
 
 ## Features
@@ -54,11 +56,13 @@ docs/             Implementation notes and submission screenshots
 
 ## Run locally
 
-Install Node.js 22.12 or later, npm, Git and PostgreSQL. The application was verified on PostgreSQL 18. Start PostgreSQL before proceeding.
+You’ll need Node.js 22.12 or later with npm, Git, and a running PostgreSQL server. The commands below use Windows PowerShell. On macOS or Linux, use `npm` in place of `npm.cmd` and `cp server/.env.example server/.env` to copy the environment template.
 
-### 1. Create the database and role
+### 1. Set up PostgreSQL
 
-Open `psql` as a PostgreSQL administrator and run the following. The password prompt sets a password for the local Sweety database role.
+Open **SQL Shell (psql)** from the Windows Start menu and connect to your local PostgreSQL server. For a default install, use host `localhost`, database `postgres`, port `5432`, and username `postgres`. Enter the PostgreSQL administrator password you chose during installation.
+
+Run these commands once in SQL Shell. When `\password sweety` prompts you, choose a password for Sweety’s database role. Create `sweety_test` if you plan to run the automated tests.
 
 ```sql
 CREATE ROLE sweety LOGIN;
@@ -67,16 +71,41 @@ CREATE DATABASE sweety OWNER sweety;
 CREATE DATABASE sweety_test OWNER sweety;
 ```
 
-### 2. Install dependencies and configure the application
+### 2. Install dependencies and configure Sweety
 
-Run from the repository root. On PowerShell use `Copy-Item server/.env.example server/.env` in place of `cp`.
+Open a PowerShell terminal in the project folder, where this README and the root `package.json` are located.
 
-```sh
-npm ci
-cp server/.env.example server/.env
+```powershell
+npm.cmd ci
+if (-not (Test-Path server/.env)) {
+    Copy-Item server/.env.example server/.env
+}
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
 ```
 
-Set `DATABASE_URL` and `TEST_DATABASE_URL` in `server/.env` with the role and password you created. Percent-encode URL-reserved characters in the password. Set `JWT_SECRET` to a randomly generated secret of at least 32 bytes. For example, on a system with OpenSSL, run `openssl rand -hex 32`.
+Open `server/.env`. Set `JWT_SECRET` to the random value printed by the last command. Edit `DATABASE_URL` to use the password you chose for the `sweety` database role. Set `TEST_DATABASE_URL` the same way if you created `sweety_test`.
+
+```dotenv
+DATABASE_URL=postgresql://sweety:YOUR_DB_PASSWORD@127.0.0.1:5432/sweety
+TEST_DATABASE_URL=postgresql://sweety:YOUR_DB_PASSWORD@127.0.0.1:5432/sweety_test
+JWT_SECRET=PASTE_YOUR_GENERATED_VALUE_HERE
+```
+
+Use your actual PostgreSQL host and port if they differ. Percent-encode reserved characters in the password, such as `@` as `%40`.
+
+### 3. Initialize the database and start the app
+
+```powershell
+npm.cmd run db:init
+npm.cmd run db:seed
+npm.cmd run dev
+```
+
+Keep the terminal open and visit [http://127.0.0.1:5173](http://127.0.0.1:5173). The `dev` command starts both the React frontend and Express API. The optional seed command creates a fictional demo account. Sign in with **demo@example.test** and **SweetyDemo2026!**, or create your own account from the registration page.
+
+Press **Ctrl+C** to stop the app. On later runs, start PostgreSQL and run `npm.cmd run dev` from the project folder. You can check the API at [http://127.0.0.1:4000/api/health](http://127.0.0.1:4000/api/health) while the app is running.
+
+### Environment reference
 
 | Server variable     | Purpose                                                               | Local default           |
 | ------------------- | --------------------------------------------------------------------- | ----------------------- |
@@ -93,17 +122,7 @@ Set `DATABASE_URL` and `TEST_DATABASE_URL` in `server/.env` with the role and pa
 
 Vite forwards `/api` to `http://127.0.0.1:4000` during development. For a changed backend address, copy `client/.env.example` to `client/.env` and set `API_PROXY_TARGET`. Keep `VITE_API_URL` empty for the same-origin setup. A separately hosted same-site frontend may set it to the API base URL including `/api`. Set `APP_ORIGIN` to that frontend’s exact origin.
 
-### 3. Initialize, seed and start
-
-```sh
-npm run db:init
-npm run db:seed
-npm run dev
-```
-
-Open the browser at [http://127.0.0.1:5173](http://127.0.0.1:5173). The health endpoint is available at [http://127.0.0.1:4000/api/health](http://127.0.0.1:4000/api/health). You can also start the two workspaces in separate terminals with `npm run dev -w server` and `npm run dev -w client`.
-
-Use the local demo account **demo@example.test** with password **SweetyDemo2026!**. The seed includes fictional readings for today and earlier dates across several months. Running it again preserves existing readings and resets the demo account password.
+You can start the workspaces in separate terminals with `npm.cmd run dev -w server` and `npm.cmd run dev -w client`. Re-running the seed preserves existing readings and resets the demo account password.
 
 ### Serve a production build
 
