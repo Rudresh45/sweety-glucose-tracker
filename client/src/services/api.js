@@ -42,10 +42,16 @@ export const readingsApi = {
 };
 
 export const reportsApi = {
-  get: (kind, date, signal) =>
-    api.get(`/reports/${kind}`, { params: { date }, signal }),
-  trend: (month, signal) =>
-    api.get("/reports/trends", { params: { month }, signal }),
+  get: (kind, date, signal, patientId) =>
+    api.get(`/reports/${kind}`, { params: { date, patientId }, signal }),
+  trend: (month, signal, patientId) =>
+    api.get("/reports/trends", { params: { month, patientId }, signal }),
+};
+
+export const careApi = {
+  list: (signal) => api.get("/care/assignments", { signal }),
+  grant: (doctorEmail) => api.post("/care/assignments", { doctorEmail }),
+  revoke: (doctorId) => api.delete(`/care/assignments/${doctorId}`),
 };
 
 export function apiError(error) {

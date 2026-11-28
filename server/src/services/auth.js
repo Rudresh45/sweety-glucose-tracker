@@ -37,5 +37,5 @@ export async function logIn(db, { email, password }) {
   );
   if (!user || !matches) throw invalidCredentials();
   const { id, name } = user;
-  return { id, name, email: user.email };
+  return { id, name, email: user.email, role: user.role };
 }

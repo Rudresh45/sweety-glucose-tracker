@@ -1,18 +1,24 @@
 import { z } from "zod";
 import { getMonthlyTrend, getReport } from "../repositories/reports.js";
 import { readingDate, validate } from "../validators/input.js";
+import { accountId, reportOwner } from "./care.js";
 
 export const reportController = (db, today, kind) => async (req, res) => {
-  const { date } = validate(
-    z.strictObject({ date: readingDate(today()) }),
+  const { date, patientId } = validate(
+    z.strictObject({
+      date: readingDate(today()),
+      patientId: accountId.optional(),
+    }),
     req.query,
   );
-  res.json({ data: await getReport(db, req.userId, date, kind) });
+  const owner = await reportOwner(db, req, patientId);
+  res.json({ data: await getReport(db, owner, date, kind) });
 };
 
 export const trendController = (db, today) => async (req, res) => {
-  const { month } = validate(
+  const { month, patientId } = validate(
     z.strictObject({
+      patientId: accountId.optional(),
       month: z
         .string()
         .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose a valid month.")
@@ -22,5 +28,6 @@ export const trendController = (db, today) => async (req, res) => {
     }),
     req.query,
   );
-  res.json({ data: await getMonthlyTrend(db, req.userId, month) });
+  const owner = await reportOwner(db, req, patientId);
+  res.json({ data: await getMonthlyTrend(db, owner, month) });
 };

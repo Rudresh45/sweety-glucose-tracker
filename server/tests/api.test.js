@@ -489,6 +489,86 @@ test("returns ordered monthly trend data with gaps, aggregates and account isola
   await avery.get("/api/reports/trends?month=2026-11").expect(400);
 });
 
+test("requires explicit patient consent for read-only doctor reports and applies revocation", async () => {
+  const doctorUser = {
+    ...account,
+    name: "Dr. Casey Taylor",
+    email: "casey@example.test",
+  };
+  await write(api, "post", "/auth/register", {
+    ...registration(doctorUser),
+    role: "doctor",
+  }).expect(400);
+  const {
+    body: {
+      data: { user },
+    },
+  } = await write(
+    api,
+    "post",
+    "/auth/register",
+    registration(doctorUser),
+  ).expect(201);
+  await db.query("UPDATE users SET role = 'doctor' WHERE id = $1", [user.id]);
+  const doctor = request.agent(app);
+  const session = await logIn(doctor, doctorUser).expect(200);
+  assert.equal(session.body.data.user.role, "doctor");
+  const {
+    body: {
+      data: { user: patient },
+    },
+  } = await avery.get("/api/auth/me").expect(200);
+  const {
+    body: {
+      data: { user: unassigned },
+    },
+  } = await jordan.get("/api/auth/me").expect(200);
+  const daily = `/api/reports/daily?date=2026-10-15&patientId=${patient.id}`;
+  const trend = `/api/reports/trends?month=2024-03&patientId=${patient.id}`;
+  await doctor.get("/api/care/assignments").expect(200, { data: [] });
+  await doctor.get(daily).expect(404);
+  await doctor.get(trend).expect(404);
+  await doctor.get("/api/readings").expect(403);
+  await add(doctor, "2026-10-15", 1, 100).expect(403);
+  await write(doctor, "post", "/care/assignments", {
+    doctorEmail: doctorUser.email,
+  }).expect(403);
+  await write(avery, "post", "/care/assignments", {
+    doctorEmail: other.email,
+  }).expect(404);
+  await write(avery, "post", "/care/assignments", {
+    doctorEmail: doctorUser.email,
+  }).expect(204);
+  await write(avery, "post", "/care/assignments", {
+    doctorEmail: doctorUser.email,
+  }).expect(204);
+  const assigned = await doctor.get("/api/care/assignments").expect(200);
+  assert.deepEqual(
+    assigned.body.data.map(({ id, name }) => ({ id, name })),
+    [{ id: patient.id, name: patient.name }],
+  );
+  assert.deepEqual(
+    (await doctor.get(daily).expect(200)).body,
+    (await avery.get("/api/reports/daily?date=2026-10-15").expect(200)).body,
+  );
+  await doctor
+    .get(`/api/reports/mtd?date=2026-10-15&patientId=${patient.id}`)
+    .expect(200);
+  await doctor
+    .get(`/api/reports/monthly?date=2026-10-15&patientId=${patient.id}`)
+    .expect(200);
+  const sharedTrend = await doctor.get(trend).expect(200);
+  assert.equal(sharedTrend.body.data.statistics.count, 3);
+  await doctor
+    .get(daily.replace(`patientId=${patient.id}`, `patientId=${unassigned.id}`))
+    .expect(404);
+  await jordan.get(daily).expect(404);
+  await write(avery, "delete", `/care/assignments/${user.id}`).expect(204);
+  await doctor.get(daily).expect(404);
+  await doctor.get(trend).expect(404);
+  await doctor.get("/api/care/assignments").expect(200, { data: [] });
+});
+
 test("logs out and clears the browser session", async () => {
   await write(avery, "post", "/auth/logout").expect(204);
   await avery.get("/api/auth/me").expect(401);

@@ -21,6 +21,11 @@ try {
   const hash = await bcrypt.hash(demoPassword, passwordRounds);
   await transaction(db, async (client) => {
     await client.query(
+      `INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, 'doctor')
+       ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, password_hash = EXCLUDED.password_hash, role = EXCLUDED.role`,
+      ["Dr. Casey Taylor", "doctor@example.test", hash],
+    );
+    await client.query(
       `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)
        ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, password_hash = EXCLUDED.password_hash`,
       ["Avery Morgan", demoEmail, hash],

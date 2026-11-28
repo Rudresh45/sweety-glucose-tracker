@@ -137,15 +137,15 @@ function ChartTooltip({ active, payload }) {
   );
 }
 
-export default function GlucoseTrendChart({ today }) {
+export default function GlucoseTrendChart({ today, patientId }) {
   const [selectedMonth, setSelectedMonth] = useState("");
   const [series, setSeries] = useState("all");
   const [hidden, setHidden] = useState([]);
   const maxMonth = today.slice(0, 7);
   const month = selectedMonth || maxMonth;
   const load = useCallback(
-    (signal) => reportsApi.trend(month, signal),
-    [month],
+    (signal) => reportsApi.trend(month, signal, patientId),
+    [month, patientId],
   );
   const resource = useAsyncData(load);
   const { data: trend, refresh } = resource;

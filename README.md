@@ -13,6 +13,7 @@ Sweety is a personal blood glucose log built for the Kenpath Junior Full Stack D
 - Add, edit, and delete readings, with date and time-slot filters in the history
 - Daily, month-to-date and previous-calendar-month reports
 - Interactive monthly trends with time-slot filters and daily averages
+- Read-only doctor workspaces with patient-managed report access
 - Responsive navigation, keyboard-accessible dialogs, and form feedback
 - Fictional seed data and PostgreSQL integration tests
 
@@ -125,6 +126,17 @@ Vite forwards `/api` to `http://127.0.0.1:4000` during development. For a change
 
 You can start the workspaces in separate terminals with `npm.cmd run dev -w server` and `npm.cmd run dev -w client`. Re-running the seed preserves existing readings and resets the demo account password.
 
+### Try doctor access
+
+Run `npm run db:init` after updating an existing database. The migration keeps existing accounts and readings and gives existing accounts the patient role.
+
+1. Run the demo seed to create both fictional accounts.
+2. Sign in as `demo@example.test` and open **Care access**. Enter `doctor@example.test` and choose **Grant report access**.
+3. Sign in as `doctor@example.test` with the same demo password. Open the patient’s reports from **Assigned patients**.
+4. Return to the patient account and choose **Revoke access**. The API denies future requests from that doctor immediately.
+
+New registrations create patient accounts. A database administrator can provision a doctor by setting the verified account’s `users.role` to `doctor`. Doctors can read reports and trends for consenting patients. The reading management endpoints are restricted to patients.
+
 ### Serve a production build
 
 Run `npm run build` and then `npm start` with `NODE_ENV=production`. Express serves the compiled client and the API from the same origin. Use an HTTPS reverse proxy and set `APP_ORIGIN` to the public HTTPS origin. For a trusted proxy on the same host, set `TRUST_PROXY=loopback` and configure the proxy to overwrite incoming forwarding headers. Use a production database and a separate randomly generated signing secret. The seed command is disabled in production mode.
@@ -161,6 +173,8 @@ The base path is `/api`. Success responses with a body use `{ "data": ... }`. Er
 | `GET /reports/trends?month=YYYY-MM`    | Selected month                                           | `200` chronological daily aggregates and individual readings |
 
 A reading has `id`, `date`, `slot` and `glucose`. A report has `type`, `selectedDate`, `period: { from, to }` and `statistics: { highest, lowest, average, count }`. Daily reports also include the ordered `readings` array. Other response statuses include `400` invalid input, `401` authentication required or invalid credentials, `403` unverified request, `404` resource unavailable to the caller, `409` conflict, `413` request too large, `429` too many authentication attempts and `500` internal error.
+
+Doctors pass `patientId` on report and trend requests. The API checks the current assignment on every request. The care endpoints are `GET /api/care/assignments` (list), `POST /api/care/assignments` with `doctorEmail` (grant), and `DELETE /api/care/assignments/:doctorId` (revoke).
 
 ## Verify the project
 

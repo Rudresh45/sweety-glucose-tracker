@@ -1,15 +1,19 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { authControllers } from "../controllers/auth.js";
+import { careControllers } from "../controllers/care.js";
 import { readingControllers } from "../controllers/readings.js";
 import { reportController, trendController } from "../controllers/reports.js";
 import { sendError } from "../middleware/errors.js";
+import { activeAccount, patientOnly } from "../middleware/account.js";
 import { authenticated } from "../middleware/session.js";
 
 export function apiRoutes(db, config, today) {
   const router = Router();
   const requireSession = authenticated(config);
   const auth = authControllers(db, config);
+  const requireAccount = activeAccount(db);
+  const care = careControllers(db);
   const readings = readingControllers(db, today);
   const authLimit = (skipSuccessfulRequests) =>
     rateLimit({
@@ -46,7 +50,7 @@ export function apiRoutes(db, config, today) {
   router.post("/auth/logout", auth.logout);
   router.get("/auth/me", requireSession, auth.me);
 
-  router.use("/readings", requireSession);
+  router.use("/readings", requireSession, requireAccount, patientOnly);
   router.route("/readings").get(readings.list).post(readings.create);
   router
     .route("/readings/:id")
@@ -54,7 +58,12 @@ export function apiRoutes(db, config, today) {
     .patch(readings.edit)
     .delete(readings.remove);
 
-  router.use("/reports", requireSession);
+  router.use("/care", requireSession, requireAccount);
+  router.get("/care/assignments", care.list);
+  router.post("/care/assignments", patientOnly, care.grant);
+  router.delete("/care/assignments/:doctorId", patientOnly, care.revoke);
+
+  router.use("/reports", requireSession, requireAccount);
   router.get("/reports/trends", trendController(db, today));
   for (const kind of ["daily", "mtd", "monthly"]) {
     router.get(`/reports/${kind}`, reportController(db, today, kind));

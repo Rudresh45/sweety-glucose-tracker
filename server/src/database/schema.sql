@@ -8,6 +8,19 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'patient'
+  CHECK (role IN ('patient', 'doctor'));
+
+CREATE TABLE IF NOT EXISTS doctor_assignments (
+  patient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  granted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (patient_id, doctor_id),
+  CHECK (patient_id <> doctor_id)
+);
+
+CREATE INDEX IF NOT EXISTS doctor_assignments_doctor_idx ON doctor_assignments (doctor_id, patient_id);
+
 CREATE TABLE IF NOT EXISTS readings (
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useContext, useState } from "react";
 import { CalendarDays, ChartNoAxesCombined } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
 import { DatePicker } from "../components/Controls";
 import {
   DataFeedback,
@@ -36,6 +37,7 @@ const types = [
 ];
 
 export function ReportsPage() {
+  const { patientId } = useParams();
   const { session } = useContext(AuthContext);
   const today = useToday(session.timezone);
   const [selected, setSelected] = useState("");
@@ -43,8 +45,8 @@ export function ReportsPage() {
   const date = selected || today;
   const active = types.find(({ id }) => id === kind);
   const load = useCallback(
-    (signal) => reportsApi.get(kind, date, signal),
-    [kind, date],
+    (signal) => reportsApi.get(kind, date, signal, patientId),
+    [kind, date, patientId],
   );
   const resource = useAsyncData(load);
   const report = resource.data;
@@ -53,8 +55,13 @@ export function ReportsPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Reports</h1>
-          <p>See how your glucose readings vary across reporting periods.</p>
+          <h1>{patientId ? "Patient reports" : "Reports"}</h1>
+          <p>Review glucose readings across reporting periods.</p>
+          {patientId && (
+            <Link className="button button-plain" to="/">
+              Assigned patients
+            </Link>
+          )}
         </div>
         <DatePicker
           id="report-date"
@@ -118,7 +125,7 @@ export function ReportsPage() {
         )}
       </DataFeedback>
       <Suspense fallback={<LoadingSpinner />}>
-        <GlucoseTrendChart today={today} />
+        <GlucoseTrendChart today={today} patientId={patientId} />
       </Suspense>
     </>
   );

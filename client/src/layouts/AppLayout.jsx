@@ -5,6 +5,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
@@ -12,13 +14,15 @@ import { Brand } from "../components/Brand";
 import { AuthContext, ToastContext } from "../context/contexts";
 import { apiError } from "../services/api";
 
-const links = [
+const patientLinks = [
   { href: "/", text: "Dashboard", icon: LayoutDashboard },
   { href: "/readings", text: "My Readings", icon: Activity },
   { href: "/reports", text: "Reports", icon: ChartNoAxesCombined },
+  { href: "/care-access", text: "Care access", icon: ShieldCheck },
 ];
+const doctorLinks = [{ href: "/", text: "Assigned patients", icon: Users }];
 
-function Sidebar({ close, logout, signingOut }) {
+function Sidebar({ links, close, logout, signingOut }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-top">
@@ -35,7 +39,7 @@ function Sidebar({ close, logout, signingOut }) {
         <Link
           to="/"
           className="brand-link"
-          aria-label="Sweety dashboard"
+          aria-label="Sweety home"
           onClick={close}
         >
           <Brand />
@@ -64,7 +68,7 @@ function Sidebar({ close, logout, signingOut }) {
   );
 }
 
-function MobileSidebar({ open, close, logout, signingOut }) {
+function MobileSidebar({ links, open, close, logout, signingOut }) {
   const ref = useRef(null);
   useEffect(() => {
     if (!open) return;
@@ -87,7 +91,7 @@ function MobileSidebar({ open, close, logout, signingOut }) {
         if (event.target === event.currentTarget) close();
       }}
     >
-      <Sidebar {...{ close, logout, signingOut }} />
+      <Sidebar {...{ links, close, logout, signingOut }} />
     </dialog>
   );
 }
@@ -131,7 +135,9 @@ export function AppLayout() {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const { pathname } = useLocation();
-  const title = links.find(({ href }) => href === pathname)?.text ?? "Sweety";
+  const links = session.user.role === "doctor" ? doctorLinks : patientLinks;
+  const title =
+    links.find(({ href }) => href === pathname)?.text ?? "Patient reports";
   const close = () => setOpen(false);
 
   useEffect(() => {
@@ -157,8 +163,8 @@ export function AppLayout() {
 
   return (
     <div className="app-shell">
-      <Sidebar signingOut={signingOut} logout={signOut} />
-      <MobileSidebar {...{ open, close, signingOut }} logout={signOut} />
+      <Sidebar {...{ links, signingOut }} logout={signOut} />
+      <MobileSidebar {...{ links, open, close, signingOut }} logout={signOut} />
       <div className="workspace">
         <a className="skip-link" href="#main-content">
           Skip to main content
