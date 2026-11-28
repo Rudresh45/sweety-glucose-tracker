@@ -53,4 +53,11 @@ CREATE OR REPLACE TRIGGER readings_report_version
   AFTER INSERT OR UPDATE OR DELETE ON readings
   FOR EACH ROW EXECUTE FUNCTION bump_reading_report_version();
 
+CREATE TABLE IF NOT EXISTS reminder_runs (
+  run_date DATE PRIMARY KEY,
+  evaluated_count INTEGER NOT NULL CHECK (evaluated_count >= 0),
+  reminder_count INTEGER NOT NULL CHECK (reminder_count BETWEEN 0 AND evaluated_count),
+  recorded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 COMMIT;

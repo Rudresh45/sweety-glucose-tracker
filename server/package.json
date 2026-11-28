@@ -8,10 +8,13 @@
     "start": "node src/server.js",
     "db:init": "node src/database/init.js",
     "db:seed": "node src/database/seed.js",
-    "test": "node --test"
+    "test": "node --test",
+    "worker": "node src/jobs/worker.js",
+    "reminder:enqueue": "node src/jobs/enqueue.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "bullmq": "^5.81.6",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^17.2.0",

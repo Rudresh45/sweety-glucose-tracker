@@ -21,6 +21,8 @@
     "test:frontend": "npm run test -w client",
     "test:watch": "npm run test:watch -w client",
     "test:coverage": "npm run test:coverage -w client",
+    "worker": "npm run worker -w server",
+    "reminder:enqueue": "npm run reminder:enqueue -w server --",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

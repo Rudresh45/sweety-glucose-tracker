@@ -134,6 +134,14 @@ The API authorizes the request before reading Redis. Each reading write changes 
 
 To exercise the Redis integration tests, set `TEST_REDIS_URL` to an isolated Redis instance and run `npm run test:backend`.
 
+### Run the daily reminder worker
+
+Run `npm run db:init` after upgrading an existing database and configure `REDIS_URL`. Start `npm run worker` in its own terminal. The scheduled job runs at 9:00 PM in `APP_TIMEZONE` by default. Configure `REMINDER_CRON`, `REMINDER_ATTEMPTS`, and `REMINDER_CONCURRENCY` in `server/.env`. Set `REMINDER_ENABLED=false` to disable automatic scheduling while keeping manual jobs available.
+
+Run `npm run reminder:enqueue` to queue a manual job for today, or `npm run reminder:enqueue -- 2026-10-15` to use a past date. The worker logs aggregate counts for patients with fewer than four readings. It keeps one PostgreSQL outcome per date and records duplicate attempts without generating additional reminders. The log contains no names, emails, or glucose values. The worker sends no messages.
+
+The worker and cache can share a private Redis instance with persistent storage and the `noeviction` policy so queued jobs stay available. Stop the standalone worker with **Ctrl+C**.
+
 ### Try doctor access
 
 Run `npm run db:init` after updating an existing database. The migration keeps existing accounts and readings and gives existing accounts the patient role.
