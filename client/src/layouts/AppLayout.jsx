@@ -18,10 +18,20 @@ const links = [
   { href: "/reports", text: "Reports", icon: ChartNoAxesCombined },
 ];
 
-function Sidebar({ open, close, logout, signingOut, closeButton }) {
+function Sidebar({ close, logout, signingOut }) {
   return (
-    <aside className={`sidebar ${open ? "sidebar-open" : ""}`} id="app-sidebar">
+    <aside className="sidebar">
       <div className="sidebar-top">
+        {close && (
+          <button
+            type="button"
+            className="icon-button nav-close"
+            aria-label="Close menu"
+            onClick={close}
+          >
+            <X size={22} />
+          </button>
+        )}
         <Link
           to="/"
           className="brand-link"
@@ -30,15 +40,6 @@ function Sidebar({ open, close, logout, signingOut, closeButton }) {
         >
           <Brand />
         </Link>
-        <button
-          ref={closeButton}
-          type="button"
-          className="icon-button nav-close"
-          aria-label="Close menu"
-          onClick={close}
-        >
-          <X size={22} />
-        </button>
       </div>
       <nav className="primary-nav" aria-label="Main navigation">
         {links.map(({ href, text, icon: Icon }) => (
@@ -63,7 +64,35 @@ function Sidebar({ open, close, logout, signingOut, closeButton }) {
   );
 }
 
-function Header({ user, title, open, toggle, menuButton }) {
+function MobileSidebar({ open, close, logout, signingOut }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      className="sidebar-dialog"
+      id="app-sidebar"
+      aria-label="Main menu"
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <Sidebar {...{ close, logout, signingOut }} />
+    </dialog>
+  );
+}
+
+function Header({ user, title, open, toggle }) {
   const initials = user.name
     .trim()
     .split(/\s+/)
@@ -75,7 +104,6 @@ function Header({ user, title, open, toggle, menuButton }) {
     <header className="topbar">
       <div className="topbar-title">
         <button
-          ref={menuButton}
           className="icon-button menu-toggle"
           type="button"
           aria-label="Toggle navigation"
@@ -102,26 +130,17 @@ export function AppLayout() {
   const notify = useContext(ToastContext);
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const menuButton = useRef(null);
-  const closeButton = useRef(null);
-  const wasOpen = useRef(false);
   const { pathname } = useLocation();
   const title = links.find(({ href }) => href === pathname)?.text ?? "Sweety";
   const close = () => setOpen(false);
 
   useEffect(() => {
-    if (open) closeButton.current.focus();
-    else if (wasOpen.current) menuButton.current.focus();
-    wasOpen.current = open;
-  }, [open]);
-
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 801px)");
+    const mobile = window.matchMedia("(max-width: 800px)");
     const onResize = (event) => {
-      if (event.matches) setOpen(false);
+      if (!event.matches) setOpen(false);
     };
-    desktop.addEventListener("change", onResize);
-    return () => desktop.removeEventListener("change", onResize);
+    mobile.addEventListener("change", onResize);
+    return () => mobile.removeEventListener("change", onResize);
   }, []);
 
   async function signOut() {
@@ -137,29 +156,16 @@ export function AppLayout() {
   }
 
   return (
-    <div
-      className="app-shell"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") close();
-      }}
-    >
-      {open && (
-        <button
-          type="button"
-          className="nav-overlay"
-          aria-label="Close navigation"
-          tabIndex={-1}
-          onClick={close}
-        />
-      )}
-      <Sidebar {...{ open, close, signingOut, closeButton }} logout={signOut} />
-      <div className="workspace" inert={open}>
+    <div className="app-shell">
+      <Sidebar signingOut={signingOut} logout={signOut} />
+      <MobileSidebar {...{ open, close, signingOut }} logout={signOut} />
+      <div className="workspace">
         <a className="skip-link" href="#main-content">
           Skip to main content
         </a>
         <Header
           user={session.user}
-          {...{ title, open, menuButton }}
+          {...{ title, open }}
           toggle={() => setOpen(!open)}
         />
         <main className="content" id="main-content" tabIndex={-1}>

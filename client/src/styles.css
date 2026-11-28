@@ -225,10 +225,23 @@ a.button-primary:hover {
 .logout-button {
   width: 100%;
 }
-.menu-toggle,
-.nav-close,
-.nav-overlay {
+.menu-toggle {
   display: none;
+}
+.sidebar-dialog {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(275px, 83vw);
+  max-width: none;
+  min-height: 100dvh;
+  max-height: none;
+  margin: 0;
+}
+.sidebar-dialog::backdrop {
+  background: #19363069;
+}
+.nav-close {
+  order: 2;
 }
 .topbar {
   @apply flex items-center justify-between gap-3;
@@ -1026,27 +1039,10 @@ a.button-primary:hover {
   .app-shell {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: min(275px, 83vw);
-    visibility: hidden;
-    transform: translateX(-101%);
-    transition: transform 0.18s;
+  .app-shell > .sidebar {
+    display: none;
   }
-  .sidebar-open {
-    visibility: visible;
-    transform: none;
-  }
-  .nav-overlay {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 4;
-    background: #19363069;
-  }
-  .menu-toggle,
-  .nav-close {
+  .menu-toggle {
     display: inline-flex;
   }
   .topbar {
