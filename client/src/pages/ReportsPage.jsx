@@ -1,13 +1,19 @@
-import { useCallback, useContext, useState } from "react";
+import { lazy, Suspense, useCallback, useContext, useState } from "react";
 import { CalendarDays, ChartNoAxesCombined } from "lucide-react";
 import { DatePicker } from "../components/Controls";
-import { DataFeedback, EmptyState } from "../components/Feedback";
+import {
+  DataFeedback,
+  EmptyState,
+  LoadingSpinner,
+} from "../components/Feedback";
 import { ReadingTable, ReportSummary } from "../components/ReadingViews";
 import { AuthContext } from "../context/contexts";
 import { useAsyncData } from "../hooks/useAsyncData";
 import { useToday } from "../hooks/useToday";
 import { reportsApi } from "../services/api";
 import { formatDate } from "../utils/dates";
+
+const GlucoseTrendChart = lazy(() => import("../components/GlucoseTrendChart"));
 
 const types = [
   {
@@ -111,6 +117,9 @@ export function ReportsPage() {
           </>
         )}
       </DataFeedback>
+      <Suspense fallback={<LoadingSpinner />}>
+        <GlucoseTrendChart today={today} />
+      </Suspense>
     </>
   );
 }

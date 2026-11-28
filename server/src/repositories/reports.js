@@ -31,3 +31,36 @@ export async function getReport(db, userId, selectedDate, kind) {
   if (kind === "daily") result.readings = readings;
   return result;
 }
+
+export async function getMonthlyTrend(db, userId, month) {
+  const { rows } = await db.query(
+    `WITH period AS (
+       SELECT $2::date AS start_date, ($2::date + INTERVAL '1 month')::date AS next_month
+     )
+     SELECT (p.start_date + day_number.n)::text AS date,
+            ROUND(AVG(r.glucose_value), 1)::float8 AS average,
+            MIN(r.glucose_value) AS lowest, MAX(r.glucose_value) AS highest,
+            COUNT(r.id)::int AS count,
+            COALESCE(json_agg(json_build_object('id', r.id, 'date', r.reading_date::text,
+                      'slot', r.time_slot, 'glucose', r.glucose_value) ORDER BY r.time_slot)
+                     FILTER (WHERE r.id IS NOT NULL), '[]'::json) AS readings
+     FROM period p CROSS JOIN LATERAL generate_series(0, p.next_month - p.start_date - 1) AS day_number(n)
+     LEFT JOIN readings r ON r.user_id = $1 AND r.reading_date = p.start_date + day_number.n
+     GROUP BY p.start_date, day_number.n
+     ORDER BY day_number.n`,
+    [userId, `${month}-01`],
+  );
+  const readings = rows.flatMap((day) => day.readings);
+  const values = readings.map(({ glucose }) => glucose);
+  return {
+    month,
+    period: { from: rows[0].date, to: rows.at(-1).date },
+    days: rows,
+    readings,
+    statistics: {
+      count: readings.length,
+      lowest: values.length ? Math.min(...values) : null,
+      highest: values.length ? Math.max(...values) : null,
+    },
+  };
+}

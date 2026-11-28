@@ -44,6 +44,8 @@ export const readingsApi = {
 export const reportsApi = {
   get: (kind, date, signal) =>
     api.get(`/reports/${kind}`, { params: { date }, signal }),
+  trend: (month, signal) =>
+    api.get("/reports/trends", { params: { month }, signal }),
 };
 
 export function apiError(error) {

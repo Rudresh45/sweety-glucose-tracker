@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiError } from "../services/api";
 
 export function useAsyncData(load) {
   const [result, setResult] = useState(null);
   const [revision, setRevision] = useState(0);
+  const refresh = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     if (!load) return;
     const controller = new AbortController();
@@ -24,6 +25,6 @@ export function useAsyncData(load) {
     data: current?.data,
     error: current?.error,
     loading: Boolean(load && !current),
-    refresh: () => setRevision((value) => value + 1),
+    refresh,
   };
 }

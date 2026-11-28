@@ -12,6 +12,7 @@ Sweety is a personal blood glucose log built for the Kenpath Junior Full Stack D
 - Date-based dashboard with a four-slot completion indicator and reading statistics
 - Add, edit, and delete readings, with date and time-slot filters in the history
 - Daily, month-to-date and previous-calendar-month reports
+- Interactive monthly trends with time-slot filters and daily averages
 - Responsive navigation, keyboard-accessible dialogs, and form feedback
 - Fictional seed data and PostgreSQL integration tests
 
@@ -142,21 +143,22 @@ Run `npm run build` and then `npm start` with `NODE_ENV=production`. Express ser
 
 The base path is `/api`. Success responses with a body use `{ "data": ... }`. Errors use `{ "error": { "code": "...", "message": "...", "fields": {} } }` with optional `fields`. Use `Content-Type: application/json` for JSON bodies and `X-Sweety-Request: 1` on every write. Send the cookie received from login on protected requests. The server clears it on logout.
 
-| Method and path                        | Request                                                  | Success                                                  |
-| -------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------- |
-| `GET /health`                          | None                                                     | `200` ready, or `503` if PostgreSQL is unavailable       |
-| `POST /auth/register`                  | `name`, `email`, `password`, `confirmPassword`           | `201` public user                                        |
-| `POST /auth/login`                     | `email`, `password`                                      | `200` public user and timezone, with session cookie      |
-| `POST /auth/logout`                    | None                                                     | `204` clears session cookie                              |
-| `GET /auth/me`                         | Session                                                  | `200` public user and timezone                           |
-| `POST /readings`                       | `date`, numeric `slot`, numeric `glucose`                | `201` reading                                            |
-| `GET /readings`                        | Optional `date` and `slot` query filters                 | `200` readings ordered by newest date and ascending slot |
-| `GET /readings/:id`                    | Reading ID                                               | `200` reading                                            |
-| `PATCH /readings/:id`                  | Reading ID and at least one of `date`, `slot`, `glucose` | `200` updated reading                                    |
-| `DELETE /readings/:id`                 | Reading ID                                               | `204`                                                    |
-| `GET /reports/daily?date=YYYY-MM-DD`   | Selected date                                            | `200` period, statistics and reading details             |
-| `GET /reports/mtd?date=YYYY-MM-DD`     | Selected date                                            | `200` period and statistics                              |
-| `GET /reports/monthly?date=YYYY-MM-DD` | Selected date                                            | `200` preceding calendar month and statistics            |
+| Method and path                        | Request                                                  | Success                                                      |
+| -------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
+| `GET /health`                          | None                                                     | `200` ready, or `503` if PostgreSQL is unavailable           |
+| `POST /auth/register`                  | `name`, `email`, `password`, `confirmPassword`           | `201` public user                                            |
+| `POST /auth/login`                     | `email`, `password`                                      | `200` public user and timezone, with session cookie          |
+| `POST /auth/logout`                    | None                                                     | `204` clears session cookie                                  |
+| `GET /auth/me`                         | Session                                                  | `200` public user and timezone                               |
+| `POST /readings`                       | `date`, numeric `slot`, numeric `glucose`                | `201` reading                                                |
+| `GET /readings`                        | Optional `date` and `slot` query filters                 | `200` readings ordered by newest date and ascending slot     |
+| `GET /readings/:id`                    | Reading ID                                               | `200` reading                                                |
+| `PATCH /readings/:id`                  | Reading ID and at least one of `date`, `slot`, `glucose` | `200` updated reading                                        |
+| `DELETE /readings/:id`                 | Reading ID                                               | `204`                                                        |
+| `GET /reports/daily?date=YYYY-MM-DD`   | Selected date                                            | `200` period, statistics and reading details                 |
+| `GET /reports/mtd?date=YYYY-MM-DD`     | Selected date                                            | `200` period and statistics                                  |
+| `GET /reports/monthly?date=YYYY-MM-DD` | Selected date                                            | `200` preceding calendar month and statistics                |
+| `GET /reports/trends?month=YYYY-MM`    | Selected month                                           | `200` chronological daily aggregates and individual readings |
 
 A reading has `id`, `date`, `slot` and `glucose`. A report has `type`, `selectedDate`, `period: { from, to }` and `statistics: { highest, lowest, average, count }`. Daily reports also include the ordered `readings` array. Other response statuses include `400` invalid input, `401` authentication required or invalid credentials, `403` unverified request, `404` resource unavailable to the caller, `409` conflict, `413` request too large, `429` too many authentication attempts and `500` internal error.
 
@@ -190,4 +192,4 @@ The walkthrough uses fictional accounts and readings.
 
 - The app defaults to Asia/Kolkata. The dashboard uses its selected date when opening the reading form. In history, the form opens on the current application-local date.
 - The MVP serves individual accounts. Login throttling uses Express process memory. Session expiration applies after 12 hours by default.
-- Future work includes paginated history, interactive trends, frontend component tests, and report export.
+- Future work includes paginated history, frontend component tests, and report export.

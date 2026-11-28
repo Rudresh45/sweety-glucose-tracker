@@ -449,6 +449,46 @@ test("moves and deletes a reading, then reflects both changes in reports", async
   assert.equal(afterDelete.body.data.statistics.count, 0);
 });
 
+test("returns ordered monthly trend data with gaps, aggregates and account isolation", async () => {
+  await add(avery, "2024-03-03", 3, 101).expect(201);
+  await add(avery, "2024-03-03", 1, 100).expect(201);
+  await add(avery, "2024-03-05", 4, 180).expect(201);
+  await add(jordan, "2024-03-03", 2, 300).expect(201);
+  const url = "/api/reports/trends?month=2024-03";
+  await api.get(url).expect(401);
+  const {
+    body: { data },
+  } = await avery.get(url).expect(200);
+  assert.equal(data.month, "2024-03");
+  assert.deepEqual(data.period, { from: "2024-03-01", to: "2024-03-31" });
+  assert.deepEqual(data.statistics, { count: 3, lowest: 100, highest: 180 });
+  assert.deepEqual(
+    data.readings.map(({ date, slot }) => [date, slot]),
+    [
+      ["2024-03-03", 1],
+      ["2024-03-03", 3],
+      ["2024-03-05", 4],
+    ],
+  );
+  assert.equal(data.days.length, 31);
+  assert.equal(data.days[2].average, 100.5);
+  assert.deepEqual(data.days[3], {
+    date: "2024-03-04",
+    average: null,
+    lowest: null,
+    highest: null,
+    count: 0,
+    readings: [],
+  });
+  const empty = await jordan
+    .get("/api/reports/trends?month=2024-02")
+    .expect(200);
+  assert.equal(empty.body.data.days.length, 29);
+  assert.equal(empty.body.data.statistics.count, 0);
+  await avery.get("/api/reports/trends?month=2024-13").expect(400);
+  await avery.get("/api/reports/trends?month=2026-11").expect(400);
+});
+
 test("logs out and clears the browser session", async () => {
   await write(avery, "post", "/auth/logout").expect(204);
   await avery.get("/api/auth/me").expect(401);

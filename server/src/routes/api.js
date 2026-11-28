@@ -2,7 +2,7 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { authControllers } from "../controllers/auth.js";
 import { readingControllers } from "../controllers/readings.js";
-import { reportController } from "../controllers/reports.js";
+import { reportController, trendController } from "../controllers/reports.js";
 import { sendError } from "../middleware/errors.js";
 import { authenticated } from "../middleware/session.js";
 
@@ -55,6 +55,7 @@ export function apiRoutes(db, config, today) {
     .delete(readings.remove);
 
   router.use("/reports", requireSession);
+  router.get("/reports/trends", trendController(db, today));
   for (const kind of ["daily", "mtd", "monthly"]) {
     router.get(`/reports/${kind}`, reportController(db, today, kind));
   }
