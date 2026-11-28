@@ -126,6 +126,14 @@ Vite forwards `/api` to `http://127.0.0.1:4000` during development. For a change
 
 You can start the workspaces in separate terminals with `npm.cmd run dev -w server` and `npm.cmd run dev -w client`. Re-running the seed preserves existing readings and resets the demo account password.
 
+### Enable Redis report caching
+
+For an existing database, run `npm run db:init` to install report versioning. Set `REDIS_URL` in `server/.env` to a private Redis endpoint and restart the API. A blank URL leaves caching disabled. `REPORT_CACHE_TTL` defaults to 300 seconds, and `REDIS_TIMEOUT_MS` defaults to 500 milliseconds. The API continues to serve reports from PostgreSQL during a Redis outage.
+
+The API authorizes the request before reading Redis. Each reading write changes its owner's report version in the same PostgreSQL transaction. That invalidates daily, month-to-date, previous-month and trend results together, including both dates when a reading moves. Older cache entries expire on their existing TTL.
+
+To exercise the Redis integration tests, set `TEST_REDIS_URL` to an isolated Redis instance and run `npm run test:backend`.
+
 ### Try doctor access
 
 Run `npm run db:init` after updating an existing database. The migration keeps existing accounts and readings and gives existing accounts the patient role.

@@ -4,10 +4,12 @@ import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import Redis from "ioredis";
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import { createPool } from "../src/config/database.js";
 import { readConfig } from "../src/config/env.js";
+import { createReportCache } from "../src/services/reportCache.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (!databaseUrl)
@@ -34,7 +36,15 @@ const config = readConfig({
   NODE_ENV: "test",
 });
 const clock = () => new Date("2026-10-14T20:00:00Z"); // October 15 in Asia/Kolkata.
-const app = createApp({ db, config, clock });
+const redis = process.env.TEST_REDIS_URL
+  ? new Redis(process.env.TEST_REDIS_URL, {
+      lazyConnect: true,
+      connectTimeout: 2000,
+    })
+  : undefined;
+redis?.on("error", () => {});
+const reportCache = redis && createReportCache(redis, 10);
+const app = createApp({ db, config, clock, reportCache });
 const api = request(app);
 const account = {
   name: "Avery Morgan",
@@ -59,6 +69,7 @@ let schemaCreated = false;
 let readingId;
 
 before(async () => {
+  await redis?.connect();
   const {
     rows: [current],
   } = await admin.query("SELECT current_database() AS name");
@@ -74,6 +85,7 @@ before(async () => {
 });
 
 after(async () => {
+  reportCache?.close();
   await db.end();
   try {
     if (schemaCreated) await admin.query(`DROP SCHEMA "${schema}" CASCADE`);
@@ -568,6 +580,55 @@ test("requires explicit patient consent for read-only doctor reports and applies
   await doctor.get(trend).expect(404);
   await doctor.get("/api/care/assignments").expect(200, { data: [] });
 });
+
+test(
+  "Redis caches reports per owner and invalidates all affected dates across create, move and delete",
+  { skip: !redis },
+  async () => {
+    const averyId = (await avery.get("/api/auth/me").expect(200)).body.data.user
+      .id;
+    const april = [
+      "/api/reports/daily?date=2025-04-10",
+      "/api/reports/mtd?date=2025-04-25",
+      "/api/reports/monthly?date=2025-05-01",
+      "/api/reports/trends?month=2025-04",
+    ];
+    const may = [
+      "/api/reports/daily?date=2025-05-11",
+      "/api/reports/mtd?date=2025-05-25",
+      "/api/reports/monthly?date=2025-06-01",
+      "/api/reports/trends?month=2025-05",
+    ];
+    const reportCount = async (agent, path) =>
+      (await agent.get(path).expect(200)).body.data.statistics.count;
+    const verifyCounts = async (paths, expected) => {
+      for (const path of paths)
+        assert.equal(await reportCount(avery, path), expected);
+    };
+
+    await add(jordan, "2025-04-10", 1, 275).expect(201);
+    assert.equal(await reportCount(jordan, april[0]), 1);
+    await verifyCounts([...april, ...may], 0);
+    const {
+      rows: [initial],
+    } = await db.query("SELECT report_version FROM users WHERE id = $1", [
+      averyId,
+    ]);
+    const key = `sweety:report:v1:user:${averyId}:${initial.report_version}:daily:2025-04-10`;
+    assert.equal(JSON.parse(await redis.get(key)).statistics.count, 0);
+    assert.ok((await redis.ttl(key)) > 0);
+
+    const reading = await add(avery, "2025-04-10", 1, 151).expect(201);
+    const path = `/readings/${reading.body.data.id}`;
+    await verifyCounts(april, 1);
+    await write(avery, "patch", path, { date: "2025-05-11" }).expect(200);
+    await verifyCounts(april, 0);
+    await verifyCounts(may, 1);
+    await write(avery, "delete", path).expect(204);
+    await verifyCounts(may, 0);
+    assert.equal(await reportCount(jordan, april[0]), 1);
+  },
+);
 
 test("logs out and clears the browser session", async () => {
   await write(avery, "post", "/auth/logout").expect(204);

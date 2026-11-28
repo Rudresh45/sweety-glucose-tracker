@@ -35,6 +35,12 @@ export function readConfig(env = process.env) {
         .enum(["development", "production", "test"])
         .default("development"),
       TRUST_PROXY: z.enum(["", "loopback"]).default(""),
+      REDIS_URL: z.preprocess(
+        (value) => (value === "" ? undefined : value),
+        z.url({ protocol: /^rediss?$/ }).optional(),
+      ),
+      REPORT_CACHE_TTL: z.coerce.number().int().min(1).max(86400).default(300),
+      REDIS_TIMEOUT_MS: z.coerce.number().int().min(50).max(5000).default(500),
     })
     .safeParse(env);
 
@@ -66,5 +72,8 @@ export function readConfig(env = process.env) {
     port: values.PORT,
     production,
     trustProxy: values.TRUST_PROXY || false,
+    redisUrl: values.REDIS_URL,
+    reportCacheTtl: values.REPORT_CACHE_TTL,
+    redisTimeout: values.REDIS_TIMEOUT_MS,
   };
 }

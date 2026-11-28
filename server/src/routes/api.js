@@ -8,7 +8,7 @@ import { sendError } from "../middleware/errors.js";
 import { activeAccount, patientOnly } from "../middleware/account.js";
 import { authenticated } from "../middleware/session.js";
 
-export function apiRoutes(db, config, today) {
+export function apiRoutes(db, config, today, reportCache) {
   const router = Router();
   const requireSession = authenticated(config);
   const auth = authControllers(db, config);
@@ -64,9 +64,12 @@ export function apiRoutes(db, config, today) {
   router.delete("/care/assignments/:doctorId", patientOnly, care.revoke);
 
   router.use("/reports", requireSession, requireAccount);
-  router.get("/reports/trends", trendController(db, today));
+  router.get("/reports/trends", trendController(db, today, reportCache));
   for (const kind of ["daily", "mtd", "monthly"]) {
-    router.get(`/reports/${kind}`, reportController(db, today, kind));
+    router.get(
+      `/reports/${kind}`,
+      reportController(db, today, kind, reportCache),
+    );
   }
 
   router.use((_req, res) =>

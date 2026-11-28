@@ -8,7 +8,12 @@ import { csrfProtected } from "./middleware/session.js";
 import { apiRoutes } from "./routes/api.js";
 import { localDate } from "./utils/dates.js";
 
-export function createApp({ db, config, clock = () => new Date() }) {
+export function createApp({
+  db,
+  config,
+  reportCache,
+  clock = () => new Date(),
+}) {
   const app = express();
   const today = () => localDate(config.timezone, clock());
   app.disable("x-powered-by");
@@ -35,7 +40,7 @@ export function createApp({ db, config, clock = () => new Date() }) {
     csrfProtected(config),
     express.json({ limit: "16kb" }),
     cookieParser(),
-    apiRoutes(db, config, today),
+    apiRoutes(db, config, today, reportCache),
   );
 
   if (config.production) {
