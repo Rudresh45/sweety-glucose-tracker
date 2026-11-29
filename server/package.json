@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "build": "docker build --build-context workspace=.. --target runtime --tag sweety-server:local --file Dockerfile .",
     "db:init": "node src/database/init.js",
     "db:seed": "node src/database/seed.js",
     "test": "node --test",

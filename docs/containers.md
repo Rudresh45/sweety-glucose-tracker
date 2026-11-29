@@ -26,6 +26,15 @@ docker compose down
 
 Use `docker compose up -d --build --wait` to start in the background and wait for health checks. PostgreSQL and Redis use named volumes that persist across ordinary restarts and `docker compose down`. Keep the same PostgreSQL password when reusing an initialized volume. For deployment behind an HTTPS reverse proxy, set `APP_ENV=production` and set `APP_ORIGIN` to the public HTTPS origin.
 
+## Build the client and server
+
+You can also build each workspace from the project root. The client build writes the Vite bundle to `client/dist`. The server build packages the Express application and worker in the local `sweety-server:local` Docker image. Start Docker Desktop before running the server build.
+
+```powershell
+npm.cmd run build:client
+npm.cmd run build:server
+```
+
 ## Initialize and seed
 
 The API applies `schema.sql` at startup after PostgreSQL is ready. The schema changes are additive and repeatable. To apply it explicitly or add the fictional demo accounts, run these commands while the stack is up.
