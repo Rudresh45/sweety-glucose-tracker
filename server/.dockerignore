@@ -1,0 +1,10 @@
+**
+!package.json
+!src/
+!src/**
+**/.env*
+**/private-data/
+**/patient-data/
+**/backups/
+**/*.pem
+**/*.key

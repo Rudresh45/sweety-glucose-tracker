@@ -1,0 +1,146 @@
+x-server-build: &server-build
+  context: ./server
+  target: runtime
+  additional_contexts:
+    workspace: .
+
+x-server-environment: &server-environment
+  DATABASE_URL: postgresql://sweety:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/sweety
+  REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+  APP_ORIGIN: ${APP_ORIGIN:-http://127.0.0.1:3000}
+  APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
+  NODE_ENV: ${APP_ENV:-development}
+  HOST: 0.0.0.0
+  PORT: ${API_PORT:-5000}
+  REPORT_CACHE_TTL: ${REPORT_CACHE_TTL:-300}
+  REMINDER_ENABLED: ${REMINDER_ENABLED:-true}
+  REMINDER_CRON: ${REMINDER_CRON:-0 21 * * *}
+  REMINDER_ATTEMPTS: ${REMINDER_ATTEMPTS:-3}
+  REMINDER_CONCURRENCY: ${REMINDER_CONCURRENCY:-1}
+
+services:
+  web:
+    build:
+      context: ./client
+      additional_contexts:
+        workspace: .
+    environment:
+      API_PORT: ${API_PORT:-5000}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 2s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build: *server-build
+    image: sweety-server:local
+    command: ["sh", "-c", "npm run db:init && exec node src/server.js"]
+    init: true
+    environment: *server-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sweety
+      POSTGRES_DB: sweety
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U sweety -d sweety"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command:
+      [
+        "sh",
+        "-c",
+        'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --maxmemory-policy noeviction',
+      ]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  worker:
+    image: sweety-server:local
+    pull_policy: never
+    command: ["node", "src/jobs/worker.js"]
+    init: true
+    environment:
+      <<: *server-environment
+      REMINDER_HEALTH_PORT: 5001
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5001/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  tests:
+    profiles: [test]
+    build:
+      <<: *server-build
+      target: test
+    environment:
+      <<: *server-environment
+      TEST_DATABASE_URL: postgresql://sweety:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/sweety_test
+      TEST_REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redis-data:

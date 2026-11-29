@@ -2,7 +2,7 @@
 
 Sweety is a personal blood glucose log built for the Kenpath Junior Full Stack Developer JavaScript & AI assignment. Users can sign in, record up to four readings per day, manage their history, and generate reports for three calendar periods.
 
-[Run Sweety locally](#run-locally)
+[Run Sweety locally](#run-locally) · [Run with Docker Compose](docs/containers.md)
 
 ![Sweety dashboard with fictional data](docs/screenshots/03-dashboard.png)
 
@@ -14,6 +14,8 @@ Sweety is a personal blood glucose log built for the Kenpath Junior Full Stack D
 - Daily, month-to-date and previous-calendar-month reports
 - Interactive monthly trends with time-slot filters and daily averages
 - Read-only doctor workspaces with patient-managed report access
+- Optional Redis report caching and a separate BullMQ reminder worker
+- Docker Compose for the frontend, API, PostgreSQL, Redis, and worker
 - Responsive navigation, keyboard-accessible dialogs, and form feedback
 - Fictional seed data and PostgreSQL integration tests
 

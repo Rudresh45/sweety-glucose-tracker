@@ -19,7 +19,7 @@ Sweety began in an empty workspace. The deliverable is one npm workspace with a 
 | 11. Verify responsive interactions          | App layout, responsive styles, cancellation, and notifications handle mobile navigation and request states.                     | Check 390 px viewport, menu focus, table scrolling, and Escape dismissal |
 | 12. Document setup and provide demo data    | The environment examples, seed script, and README cover setup, API use, and the demo account.                                   | `npm run db:seed` and log in with the demo credentials                   |
 | 13. Verify the MVP                          | Backend tests, lint, formatting, production build, browser workflows, and fresh-clone setup verify the core features.           | Run the verification commands in the README                              |
-| 14. Review bonuses                          | Optional features remain future work.                                                                                           | See assumptions and future improvements in the README                    |
+| 14. Implement the six bonuses               | Trends, frontend tests, doctor consent, Redis caching, a BullMQ worker, and Docker Compose extend the existing app.             | See the bonus verification record below                                  |
 | 15. Prepare submission                      | `docs/screenshots/` contains the walkthrough captured from the live application with fictional data.                            | Open the screenshot index in the README                                  |
 
 The Git history records the project scaffold, PostgreSQL setup, API, integration tests and seed, React client, and submission documentation. Use `git log --oneline` to view the commit subjects and hashes.
@@ -35,8 +35,21 @@ The report query calculates each period using PostgreSQL calendar arithmetic. It
 
 ## Verification record
 
-- All 28 backend integration tests passed on PostgreSQL 18 with the Node.js test runner. They cover authentication, input rules, reads and writes, ownership, and all report periods.
+- The original 28 backend tests passed on PostgreSQL 18 before the bonus changes. They cover authentication, input rules, reads and writes, ownership, and all report periods.
 - A fresh local Git clone passed `npm ci`, schema initialization, seeding, startup, health and build checks. ESLint and Prettier checks also passed.
 - Desktop Chrome checks covered registration, failed and successful login, reload, adding and editing readings, required and range validation, daily limit, canceling and confirming deletion, history filters, all report options, the empty report state, logout, and the 404 route.
 - Mobile Chrome checks used a 390 px viewport and covered navigation, menu focus and focus restoration, table containment, and closing a dialog with Escape.
 - The demo database and the integration-test database are separate. Screenshots use fictional data.
+
+## Bonus verification
+
+| Feature            | Verified behavior                                                                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Monthly chart      | Chrome at 390 px exercised month navigation, time-slot filters, and chart refresh after create, edit, and delete. The API tests cover chronological dates, missing values, rounding, leap years, and account isolation.  |
+| Reading form tests | All 25 React Testing Library tests passed, including field validation, API failures, duplicate submission prevention, successful refresh, and editing.                                                                   |
+| Doctor access      | Chrome exercised patient grant and revocation. API tests checked read-only access to all report types and rejected access to an unassigned patient.                                                                      |
+| Redis report cache | Integration tests checked expiration and per-account invalidation after moving and deleting a reading. A Compose smoke test verified that writes and reports remained current with Redis stopped and after it restarted. |
+| BullMQ reminders   | Tests exercised a real Redis-backed schedule, retries, duplicate prevention, timezone calculation, and restart recovery. A restarted Compose worker processed a manual job and saved one aggregate outcome.              |
+| Docker Compose     | All five services became healthy. The smoke test passed registration, login, reading CRUD, and reporting through the web proxy. Data persisted across a PostgreSQL restart.                                              |
+
+The full verification run passed 38 backend tests with Redis enabled and 25 frontend tests on Windows and inside the Compose test container. Chrome also verified the consent workflow through the container proxy. The schema upgrade ran twice on an existing PostgreSQL database and preserved accounts and readings. [Docker setup and test commands](containers.md)

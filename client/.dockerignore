@@ -1,0 +1,13 @@
+**
+!package.json
+!vite.config.js
+!index.html
+!nginx.conf.template
+!src/
+!src/**
+**/.env*
+**/private-data/
+**/patient-data/
+**/backups/
+**/*.pem
+**/*.key
