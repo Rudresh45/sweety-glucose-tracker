@@ -2,7 +2,9 @@
 
 Sweety is a personal blood glucose log built for the Kenpath Junior Full Stack Developer JavaScript & AI assignment. Users can sign in, record up to four readings per day, manage their history, and generate reports for three calendar periods.
 
-[Run Sweety locally](#run-locally) · [Run with Docker Compose](docs/containers.md)
+[Public GitHub repository](https://github.com/Rudresh45/sweety-glucose-tracker) · [Commit history](https://github.com/Rudresh45/sweety-glucose-tracker/commits/main/)
+
+[Run locally](#run-locally) · [Run with Docker Compose](docs/containers.md) · [Demo accounts](#demo-accounts-and-sample-data) · [Run tests](#run-tests) · [Screenshots](#screenshots) · [Notes](#notes)
 
 ![Sweety dashboard with fictional data](docs/screenshots/03-dashboard.png)
 
@@ -62,6 +64,13 @@ docs/             Implementation notes and submission screenshots
 
 You’ll need Node.js 22.12 or later with npm, Git, and a running PostgreSQL server. The commands below use Windows PowerShell. On macOS or Linux, use `npm` in place of `npm.cmd` and `cp server/.env.example server/.env` to copy the environment template.
 
+If you’re starting from a fresh copy, clone the repository and open its folder.
+
+```powershell
+git clone https://github.com/Rudresh45/sweety-glucose-tracker.git
+cd sweety-glucose-tracker
+```
+
 ### 1. Set up PostgreSQL
 
 Open **SQL Shell (psql)** from the Windows Start menu and connect to your local PostgreSQL server. For a default install, use host `localhost`, database `postgres`, port `5432`, and username `postgres`. Enter the PostgreSQL administrator password you chose during installation.
@@ -97,19 +106,41 @@ JWT_SECRET=PASTE_YOUR_GENERATED_VALUE_HERE
 
 Use your actual PostgreSQL host and port if they differ. Percent-encode reserved characters in the password, such as `@` as `%40`.
 
-### 3. Initialize the database and start the app
+### 3. Initialize the database
 
 ```powershell
 npm.cmd run db:init
-npm.cmd run db:seed
+```
+
+### 4. Start the server and client
+
+Run both workspaces in one terminal.
+
+```powershell
 npm.cmd run dev
 ```
 
-Keep the terminal open and visit [http://127.0.0.1:5173](http://127.0.0.1:5173). The `dev` command starts both the React frontend and Express API. The optional seed command creates a fictional demo account. Sign in with **demo@example.test** and **SweetyDemo2026!**, or create your own account from the registration page.
+To run them separately, open two terminals in the project folder.
 
-Press **Ctrl+C** to stop the app. On later runs, start PostgreSQL and run `npm.cmd run dev` from the project folder. You can check the API at [http://127.0.0.1:4000/api/health](http://127.0.0.1:4000/api/health) while the app is running.
+```powershell
+# Terminal 1 — Express server
+npm.cmd run dev -w server
 
-### Environment reference
+# Terminal 2 — React client
+npm.cmd run dev -w client
+```
+
+Keep the terminal open and visit [http://127.0.0.1:5173](http://127.0.0.1:5173). Check the API at [http://127.0.0.1:4000/api/health](http://127.0.0.1:4000/api/health). Press **Ctrl+C** to stop the app.
+
+## Environment files
+
+Use the template for the way you’re running the project. Keep generated values and database passwords in your local environment files.
+
+| Template                                     | Local file                 | Used for                                                  |
+| -------------------------------------------- | -------------------------- | --------------------------------------------------------- |
+| [`.env.example`](.env.example)               | `.env` at the project root | Docker Compose settings and secrets                       |
+| [`server/.env.example`](server/.env.example) | `server/.env`              | Express, PostgreSQL, tests, and the optional Redis worker |
+| [`client/.env.example`](client/.env.example) | `client/.env`              | Optional Vite proxy or API URL overrides                  |
 
 | Server variable     | Purpose                                                               | Local default           |
 | ------------------- | --------------------------------------------------------------------- | ----------------------- |
@@ -126,7 +157,24 @@ Press **Ctrl+C** to stop the app. On later runs, start PostgreSQL and run `npm.c
 
 Vite forwards `/api` to `http://127.0.0.1:4000` during development. For a changed backend address, copy `client/.env.example` to `client/.env` and set `API_PROXY_TARGET`. Keep `VITE_API_URL` empty for the same-origin setup. A separately hosted same-site frontend may set it to the API base URL including `/api`. Set `APP_ORIGIN` to that frontend’s exact origin.
 
-You can start the workspaces in separate terminals with `npm.cmd run dev -w server` and `npm.cmd run dev -w client`. Re-running the seed preserves existing readings and resets the demo account password.
+## Demo accounts and sample data
+
+After initializing the database, run the seed command from the project folder.
+
+```powershell
+npm.cmd run db:seed
+```
+
+The [seed script](server/src/database/seed.js) creates these fictional accounts and adds sample readings across several dates for the patient.
+
+| Account | Email                 | Local demo password |
+| ------- | --------------------- | ------------------- |
+| Patient | `demo@example.test`   | `SweetyDemo2026!`   |
+| Doctor  | `doctor@example.test` | `SweetyDemo2026!`   |
+
+Sign in as the patient to explore the dashboard, reading history, and reports. Re-running the seed preserves existing readings and resets the demo account passwords.
+
+## Optional features
 
 ### Enable Redis report caching
 
@@ -194,23 +242,25 @@ A reading has `id`, `date`, `slot` and `glucose`. A report has `type`, `selected
 
 Doctors pass `patientId` on report and trend requests. The API checks the current assignment on every request. The care endpoints are `GET /api/care/assignments` (list), `POST /api/care/assignments` with `doctorEmail` (grant), and `DELETE /api/care/assignments/:doctorId` (revoke).
 
-## Verify the project
+## Run tests
 
-```sh
-npm test
-npm run test:frontend
-npm run test:watch
-npm run test:coverage
-npm run lint
-npm run format:check
-npm run build
+```powershell
+npm.cmd test
 ```
 
-The tests create and remove their own randomized schema inside the database specified by `TEST_DATABASE_URL`. The runner requires an explicit test database name ending in `_test`, checks that it differs from the application database, and verifies the connected database name before writing. The database role needs permission to create schemas there.
+`npm.cmd test` runs both suites. Set `TEST_DATABASE_URL` to the separate PostgreSQL test database first. The runner creates and removes a temporary schema there. The database role needs permission to create schemas.
 
-Tests cover session and CSRF behavior, validation, concurrent reading writes, ownership, CRUD, report statistics, empty reports, leap years, and the January boundary. See the [implementation stages and verification notes](docs/implementation.md) for the test run and browser checks.
+| Command                     | Purpose                                        |
+| --------------------------- | ---------------------------------------------- |
+| `npm.cmd run test:backend`  | PostgreSQL and API tests                       |
+| `npm.cmd run test:frontend` | Reading-form tests with mocked API responses   |
+| `npm.cmd run test:watch`    | Watch mode for frontend tests                  |
+| `npm.cmd run test:coverage` | Frontend coverage report in `client/coverage/` |
+| `npm.cmd run lint`          | ESLint checks                                  |
+| `npm.cmd run format:check`  | Prettier checks                                |
+| `npm.cmd run build`         | Production frontend build                      |
 
-The frontend reading-form tests use mocked API responses and run without a database. `npm test` runs both suites, and `npm run test:backend` runs the PostgreSQL suite on its own. The frontend coverage report is written to `client/coverage/`.
+Set `TEST_REDIS_URL` to an isolated Redis instance to include the Redis and BullMQ integration tests. The frontend suite runs without a database. See the [verification notes](docs/implementation.md) for the test results and browser checks.
 
 ## Screenshots
 
@@ -225,8 +275,16 @@ The walkthrough uses fictional accounts and readings.
 | Reports         | [Daily](docs/screenshots/09-daily-report.png) · [Month-to-date](docs/screenshots/10-month-to-date-report.png) · [Previous month](docs/screenshots/11-previous-month-report.png)                                   |
 | End session     | [Logout](docs/screenshots/13-logout.png)                                                                                                                                                                          |
 
-## Assumptions and future improvements
+## Notes
+
+### Assumptions
 
 - The app defaults to Asia/Kolkata. The dashboard uses its selected date when opening the reading form. In history, the form opens on the current application-local date.
-- The MVP serves individual accounts. Login throttling uses Express process memory. Session expiration applies after 12 hours by default.
-- Future work includes paginated history and report export.
+- Patients choose which doctors can view their reports. Demo accounts and screenshot data are fictional.
+- Sessions expire after 12 hours by default. The API stores login rate limits in process memory.
+
+### What I’d improve with more time
+
+- Add server-side pagination for long reading histories.
+- Add CSV export for selected reports.
+- Run browser smoke tests automatically in GitHub Actions.
